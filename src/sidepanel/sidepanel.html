@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RightClickToSave</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <input id="search" type="search" placeholder="Search" aria-label="Search">
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter">
+        <button type="button" data-status="inbox" aria-pressed="true">Inbox</button>
+        <button type="button" data-status="done" aria-pressed="false">Done</button>
+        <button type="button" data-status="all" aria-pressed="false">All</button>
+      </div>
+      <details class="menu">
+        <summary aria-label="More">⋯</summary>
+        <div class="menu-items">
+          <button type="button" id="export-json">Export JSON</button>
+          <button type="button" id="export-md">Export Markdown</button>
+          <button type="button" id="import">Import JSON…</button>
+          <button type="button" id="open-options">Settings</button>
+        </div>
+      </details>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <p id="notice" role="status" hidden></p>
+  <ul id="list"></ul>
+  <p id="empty" hidden>Nothing here. Select text or right-click a link, then choose “Save for later”.</p>
+  <footer id="count"></footer>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

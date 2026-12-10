@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RightClickToSave settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>RightClickToSave</h1>
+    <p class="muted">Items are always stored in this browser. Notion sync is optional.</p>
+
+    <section>
+      <h2>Notion sync</h2>
+      <form id="notion-form">
+        <label class="checkbox">
+          <input type="checkbox" id="notion-enabled">
+          Send new items to a Notion database
+        </label>
+
+        <label for="notion-token">Integration token</label>
+        <input id="notion-token" type="password" autocomplete="off" spellcheck="false" placeholder="ntn_… or secret_…">
+
+        <label for="notion-database">Database ID or URL</label>
+        <input id="notion-database" type="text" autocomplete="off" spellcheck="false">
+
+        <div class="buttons">
+          <button type="submit">Save</button>
+          <button type="button" id="notion-test">Test connection</button>
+        </div>
+        <p id="notion-status" role="status"></p>
+      </form>
+
+      <details>
+        <summary>Setup</summary>
+        <ol>
+          <li>Create an internal integration at <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a> and copy its token.</li>
+          <li>Create a database with these properties: <code>Name</code> (title), <code>URL</code> (URL), <code>Source</code> (URL), <code>Type</code> (select), <code>Status</code> (select), <code>Saved at</code> (date).</li>
+          <li>In the database, open <code>…</code> → Connections and add the integration.</li>
+          <li>Paste the token and the database link here, then save and test.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section>
+      <h2>Sync status</h2>
+      <p id="sync-summary" class="muted"></p>
+      <ul id="failed-list"></ul>
+      <div class="buttons">
+        <button type="button" id="retry-failed">Retry failed</button>
+        <button type="button" id="sync-now">Send pending now</button>
+      </div>
+      <p id="sync-status" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
