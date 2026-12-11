@@ -36,6 +36,11 @@ export async function deleteItem(id) {
   await chrome.storage.local.remove(keyOf(id));
 }
 
+export async function deleteItems(ids) {
+  if (ids.length === 0) return;
+  await chrome.storage.local.remove(ids.map(keyOf));
+}
+
 /** All items, newest first. */
 export async function listItems() {
   const all = await chrome.storage.local.get(null);

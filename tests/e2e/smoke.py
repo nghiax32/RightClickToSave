@@ -1,7 +1,7 @@
 """Smoke test: loads the unpacked extension in headless Chromium and checks the main flows.
 
 Covers: service worker start-up (context menu, alarm), capture + storage, side panel rendering,
-safe rendering of untrusted content, export/import, the Notion request builder, and the options page.
+safe rendering of untrusted content, in-panel delete confirmation, multi-select, export/import, the Notion request builder, and the options page.
 Context menu clicks and the badge cannot be driven in headless mode; the modules they call are tested instead.
 
 Requirements: Python 3 with `playwright` installed and `playwright install chromium`.
@@ -142,6 +142,46 @@ def run(context):
     check("import rejects foreign files", transfer["rejected"])
     check("import skips invalid entries", transfer["partial"] == [1, 1], transfer["partial"])
     check("markdown export contains items", "First note" in transfer["markdown"])
+
+    # Delete confirmation in the panel, multi-select and Escape. No browser dialog may open.
+    dialogs = []
+    page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+    evil = page.locator('.item[data-id="evil"]')
+    evil.locator('button[data-action="delete"]').click()
+    check("delete asks for confirmation in the panel", evil.locator(".confirm").is_visible())
+    page.keyboard.press("Escape")
+    check("Escape cancels the delete confirmation",
+          evil.locator(".actions").count() == 1 and page.locator("#list .item").count() == 2)
+
+    page.locator("#select-mode").click()
+    check("select mode shows checkboxes and the bulk bar",
+          page.locator("#list .select").count() == 2 and page.locator("#bulk").is_visible())
+    evil.locator("time").click()
+    check("clicking an item selects it", page.locator("#bulk label").inner_text() == "1 selected")
+    page.locator('#bulk button[data-bulk="done"]').click()
+    page.wait_for_function("document.querySelector('.item[data-id=\"evil\"]').classList.contains('done')", timeout=5000)
+    statuses = page.evaluate(
+        "async () => (await (await import('/src/core/store.js')).listItems()).map((i) => i.status)"
+    )
+    check("bulk mark done updates storage and leaves select mode",
+          statuses == ["done", "done"] and not page.locator("#bulk").is_visible(), statuses)
+
+    page.locator("#select-mode").click()
+    page.keyboard.press("Escape")
+    check("Escape leaves select mode", not page.locator("#bulk").is_visible())
+
+    page.locator("#select-mode").click()
+    page.locator("#select-all").click()
+    page.locator('#bulk button[data-bulk="delete"]').click()
+    page.keyboard.press("Escape")
+    check("Escape cancels the bulk delete confirmation",
+          page.locator("#bulk label").inner_text() == "2 selected" and page.locator("#list .item").count() == 2)
+    page.locator('#bulk button[data-bulk="delete"]').click()
+    page.locator('#bulk button[data-bulk="confirm-delete"]').click()
+    page.wait_for_function("document.querySelectorAll('#list .item').length === 0", timeout=5000)
+    remaining = page.evaluate("async () => (await (await import('/src/core/store.js')).listItems()).length")
+    check("bulk delete removes the selected items", remaining == 0, remaining)
+    check("no browser dialog opened", not dialogs, dialogs)
 
     # Notion request builder and the missing-permission path.
     notion = page.evaluate(

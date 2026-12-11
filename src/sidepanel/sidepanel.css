@@ -57,7 +57,64 @@ button, input { font: inherit; color: inherit; }
   color: #fff;
 }
 
-.menu { position: relative; margin-left: auto; }
+.menu { position: relative; }
+
+#select-mode {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+#select-mode[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+#select-mode svg, #bulk svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#bulk {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+#bulk[hidden] { display: none; }
+
+#bulk label { display: flex; gap: 6px; align-items: center; margin-right: auto; }
+
+#bulk button {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#bulk button:hover { background: var(--bg-soft); }
+#bulk button:disabled { color: var(--muted); cursor: default; background: none; }
+#bulk button[data-bulk="delete"] { color: var(--danger); }
+#bulk button[data-bulk="delete"]:disabled { color: var(--muted); }
+
+#bulk button.text { padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; color: inherit; }
+#bulk button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+.selecting .item { cursor: pointer; }
+.item.selected { background: var(--bg-soft); }
+.meta input[type="checkbox"] { margin: 0; }
 #close { padding: 0 6px; border: 0; background: none; font-size: 16px; cursor: pointer; }
 .menu summary { list-style: none; cursor: pointer; padding: 0 6px; font-size: 16px; }
 .menu summary::-webkit-details-marker { display: none; }
@@ -156,18 +213,51 @@ blockquote.expanded { display: block; }
 
 .source a { color: inherit; }
 
-.actions { display: flex; gap: 10px; margin-top: 4px; }
+.actions { display: flex; gap: 4px; margin-top: 4px; }
 
 .actions button {
-  padding: 0;
+  display: inline-flex;
+  padding: 4px;
   border: 0;
+  border-radius: 4px;
   background: none;
   color: var(--accent);
   cursor: pointer;
+}
+
+.actions button:hover { background: var(--bg-soft); }
+
+.actions button[data-action="delete"] { color: var(--danger); }
+
+.actions svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.confirm {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
   font-size: 12px;
 }
 
-.actions button[data-action="delete"] { color: var(--danger); }
+.confirm span { margin-right: auto; }
+
+.confirm button {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.confirm button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 
 #empty, #count {
   padding: 16px 10px;

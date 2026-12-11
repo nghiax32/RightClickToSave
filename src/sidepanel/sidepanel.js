@@ -1,7 +1,18 @@
-import { deleteItem, isItemKey, listItems, putItems, updateItem } from '../core/store.js';
+import { deleteItem, deleteItems, isItemKey, listItems, putItems, updateItem } from '../core/store.js';
 import { parseImport, toJson, toMarkdown } from '../core/transfer.js';
 
-const state = { status: 'inbox', query: '', items: [] };
+// selected: ids chosen in select mode, always a subset of the visible items.
+const state = { status: 'inbox', query: '', items: [], selecting: false, selected: new Set(), confirmBulkDelete: false };
+
+// 24x24 stroke icons for the item actions.
+const ICONS = {
+  done: ['M20 6 9 17l-5-5'],
+  inbox: ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5'],
+  copy: ['M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z',
+    'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+  delete: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
+};
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const els = {
   search: document.getElementById('search'),
@@ -12,6 +23,8 @@ const els = {
   notice: document.getElementById('notice'),
   menu: document.querySelector('.menu'),
   importFile: document.getElementById('import-file'),
+  selectMode: document.getElementById('select-mode'),
+  bulk: document.getElementById('bulk'),
 };
 
 async function load() {
@@ -31,7 +44,11 @@ function visibleItems() {
 
 function render() {
   const items = visibleItems();
+  const visibleIds = new Set(items.map((item) => item.id));
+  for (const id of state.selected) if (!visibleIds.has(id)) state.selected.delete(id);
+  document.body.classList.toggle('selecting', state.selecting);
   els.list.replaceChildren(...items.map(renderItem));
+  renderBulk();
   els.empty.hidden = items.length > 0;
   const inbox = state.items.filter((item) => item.status === 'inbox').length;
   els.count.textContent = `${inbox} in inbox · ${state.items.length} total`;
@@ -39,10 +56,16 @@ function render() {
 
 // Saved content comes from arbitrary pages: build nodes with textContent only.
 function renderItem(item) {
-  const li = el('li', { className: `item ${item.status}` });
+  const selected = state.selecting && state.selected.has(item.id);
+  const li = el('li', { className: `item ${item.status}${selected ? ' selected' : ''}` });
   li.dataset.id = item.id;
 
   const meta = el('div', { className: 'meta' });
+  if (state.selecting) {
+    const box = el('input', { type: 'checkbox', className: 'select', checked: selected });
+    box.setAttribute('aria-label', `Select "${item.title}"`);
+    meta.append(box);
+  }
   meta.append(el('span', { className: 'tag', textContent: item.type }));
   meta.append(el('time', { dateTime: item.savedAt, textContent: formatDate(item.savedAt) }));
   for (const [name, sync] of Object.entries(item.sync ?? {})) {
@@ -68,12 +91,90 @@ function renderItem(item) {
 
   const actions = el('div', { className: 'actions' });
   actions.append(
-    el('button', { type: 'button', textContent: item.status === 'done' ? 'Move to inbox' : 'Done', dataset: { action: 'toggle' } }),
-    el('button', { type: 'button', textContent: 'Copy', dataset: { action: 'copy' } }),
-    el('button', { type: 'button', textContent: 'Delete', dataset: { action: 'delete' } }),
+    item.status === 'done' ? iconButton('toggle', 'inbox', 'Move to inbox') : iconButton('toggle', 'done', 'Mark done'),
+    iconButton('copy', 'copy', 'Copy'),
+    iconButton('delete', 'delete', 'Delete'),
   );
-  li.append(actions);
+  if (!state.selecting) li.append(actions);
   return li;
+}
+
+function iconButton(action, icon, label) {
+  const button = el('button', { type: 'button', className: 'icon', title: label, dataset: { action } });
+  button.setAttribute('aria-label', label);
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const d of ICONS[icon]) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  button.append(svg);
+  return button;
+}
+
+// The bar shown in select mode: select all, actions on the selected items, and an inline delete confirmation.
+function renderBulk() {
+  els.selectMode.setAttribute('aria-pressed', String(state.selecting));
+  els.bulk.hidden = !state.selecting;
+  if (!state.selecting) return;
+
+  const count = state.selected.size;
+  const visible = visibleItems();
+  if (state.confirmBulkDelete && count > 0) {
+    const cancel = el('button', { type: 'button', className: 'text', textContent: 'Cancel', dataset: { bulk: 'cancel-delete' } });
+    els.bulk.replaceChildren(
+      el('label', { textContent: `Delete ${count} item${count === 1 ? '' : 's'}?` }),
+      el('button', { type: 'button', className: 'text danger', textContent: 'Delete', dataset: { bulk: 'confirm-delete' } }),
+      cancel,
+    );
+    cancel.focus();
+    return;
+  }
+  state.confirmBulkDelete = false;
+
+  const all = el('input', { type: 'checkbox', id: 'select-all', checked: count > 0 && count === visible.length });
+  all.indeterminate = count > 0 && count < visible.length;
+  all.disabled = visible.length === 0;
+  const label = el('label');
+  label.append(all, `${count} selected`);
+
+  const allDone = count > 0 && visible.filter((item) => state.selected.has(item.id)).every((item) => item.status === 'done');
+  const toggle = allDone ? iconButton('', 'inbox', 'Move to inbox') : iconButton('', 'done', 'Mark done');
+  toggle.dataset.bulk = allDone ? 'inbox' : 'done';
+  const remove = iconButton('', 'delete', 'Delete');
+  remove.dataset.bulk = 'delete';
+  for (const button of [toggle, remove]) {
+    delete button.dataset.action;
+    button.disabled = count === 0;
+  }
+  els.bulk.replaceChildren(
+    label,
+    toggle,
+    remove,
+    el('button', { type: 'button', className: 'text', textContent: 'Cancel', dataset: { bulk: 'exit' } }),
+  );
+}
+
+function setSelecting(on) {
+  state.selecting = on;
+  state.selected.clear();
+  state.confirmBulkDelete = false;
+  render();
+}
+
+// Replaces the item's action buttons with an inline confirmation.
+function confirmDelete(li) {
+  const row = el('div', { className: 'confirm' });
+  const cancel = el('button', { type: 'button', textContent: 'Cancel', dataset: { action: 'cancel-delete' } });
+  row.append(
+    el('span', { textContent: 'Delete this item?' }),
+    el('button', { type: 'button', className: 'danger', textContent: 'Delete', dataset: { action: 'confirm-delete' } }),
+    cancel,
+  );
+  li.querySelector('.actions').replaceWith(row);
+  cancel.focus();
 }
 
 function link(url, text, className = '') {
@@ -135,6 +236,17 @@ for (const button of els.filters) {
 }
 
 els.list.addEventListener('click', async (event) => {
+  if (state.selecting) {
+    // In select mode a click anywhere on an item, except a link, toggles it.
+    const li = event.target.closest('.item');
+    if (!li || event.target.closest('a')) return;
+    const { id } = li.dataset;
+    if (state.selected.has(id)) state.selected.delete(id);
+    else state.selected.add(id);
+    state.confirmBulkDelete = false;
+    render();
+    return;
+  }
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const id = button.closest('.item').dataset.id;
@@ -150,7 +262,69 @@ els.list.addEventListener('click', async (event) => {
       notify('Copied.');
       break;
     case 'delete':
-      if (confirm(`Delete "${item.title}"?`)) await deleteItem(id);
+      confirmDelete(button.closest('.item'));
+      break;
+    case 'confirm-delete':
+      await deleteItem(id);
+      break;
+    case 'cancel-delete':
+      render();
+      break;
+  }
+});
+
+els.selectMode.addEventListener('click', () => setSelecting(!state.selecting));
+
+// Escape backs out one step: a pending delete confirmation first, then select mode.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (event.target === els.search && els.search.value) return; // the search box clears itself
+  if (state.confirmBulkDelete) {
+    state.confirmBulkDelete = false;
+    renderBulk();
+  } else if (els.list.querySelector('.confirm')) {
+    render();
+  } else if (state.selecting) {
+    setSelecting(false);
+  }
+});
+
+els.bulk.addEventListener('click', async (event) => {
+  if (event.target.id === 'select-all') {
+    if (event.target.checked) for (const item of visibleItems()) state.selected.add(item.id);
+    else state.selected.clear();
+    render();
+    return;
+  }
+  const button = event.target.closest('button[data-bulk]');
+  if (!button) return;
+  const ids = [...state.selected];
+
+  switch (button.dataset.bulk) {
+    case 'done':
+    case 'inbox': {
+      const status = button.dataset.bulk;
+      const changed = (await listItems()).filter((item) => state.selected.has(item.id)).map((item) => ({ ...item, status }));
+      setSelecting(false);
+      await putItems(changed);
+      notify(`${changed.length} item${changed.length === 1 ? '' : 's'} ${status === 'done' ? 'marked done' : 'moved to inbox'}.`);
+      break;
+    }
+    case 'delete':
+      state.confirmBulkDelete = true;
+      renderBulk();
+      break;
+    case 'confirm-delete':
+      setSelecting(false);
+      await deleteItems(ids);
+      notify(`${ids.length} item${ids.length === 1 ? '' : 's'} deleted.`);
+      break;
+    case 'cancel-delete':
+      state.confirmBulkDelete = false;
+      renderBulk();
+      break;
+    case 'exit':
+      setSelecting(false);
       break;
   }
 });
