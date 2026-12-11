@@ -57,7 +57,8 @@ button, input { font: inherit; color: inherit; }
   color: #fff;
 }
 
-.menu { position: relative; }
+.menu { position: relative; margin-left: auto; }
+#close { padding: 0 6px; border: 0; background: none; font-size: 16px; cursor: pointer; }
 .menu summary { list-style: none; cursor: pointer; padding: 0 6px; font-size: 16px; }
 .menu summary::-webkit-details-marker { display: none; }
 

@@ -23,7 +23,7 @@ Select some text, or point at a link, an image or the page, then right-click and
 
 ## Reading saved items
 
-Click the extension icon to open the side panel next to the page.
+Click the extension icon to open the panel. It floats over the right edge of the page without resizing it; click the icon again or **×** to close it. On pages where extensions cannot run, such as `chrome://` pages and the Chrome Web Store, Chrome's side panel opens instead.
 
 - Type in **Search** to find an item by title, text or address.
 - **Inbox** shows what is left to read, **Done** what has been read, **All** everything.
@@ -81,7 +81,7 @@ Bôi đen một đoạn chữ, hoặc trỏ vào một link, một ảnh hay ch�
 
 ## Xem lại item đã lưu
 
-Bấm icon extension để mở side panel bên cạnh trang.
+Bấm icon extension để mở panel. Panel nổi đè lên mép phải của trang, không làm trang co lại; bấm icon lần nữa hoặc **×** để đóng. Trên những trang extension không chạy được, như trang `chrome://` và Chrome Web Store, Chrome sẽ mở side panel thay thế.
 
 - Gõ vào ô **Search** để tìm item theo tiêu đề, nội dung hoặc địa chỉ.
 - **Inbox** là những gì chưa đọc, **Done** là đã đọc, **All** là tất cả.

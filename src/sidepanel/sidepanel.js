@@ -194,6 +194,11 @@ document.getElementById('open-options').addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
+// Shown only when the panel floats over a page as an iframe.
+const closeButton = document.getElementById('close');
+closeButton.hidden = window.top === window;
+closeButton.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'close-panel' }));
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && Object.keys(changes).some(isItemKey)) load();
 });
